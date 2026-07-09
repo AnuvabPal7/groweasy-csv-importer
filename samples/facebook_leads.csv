@@ -1,0 +1,5 @@
+id,created_time,full_name,email,phone_number,city,platform,lead_status,form_name,notes
+l:123456789,2026-06-15T10:30:00+0530,Rahil Mohammad,rahil.m@gmail.com,+919876543210,Mumbai,fb,Good Lead,Meridian Tower Inquiry,Interested in 2BHK
+l:123456790,2026-06-15T11:45:00+0530,Tarvinder Pal,,9876543211,Chandigarh,fb,Not Connected,Eden Park Form,No email provided
+l:123456791,2026-06-16T09:00:00+0530,Abhraneel Dhar,abhiraneeldhar7@groweasy.ai,9051589728,Bangalore,fb,Sale Done,Sarjapur Plots,Deal closed last week
+l:123456792,2026-06-16T14:20:00+0530,Unknown Lead,,,Delhi,fb,,Varah Swamy Lead,No contact info
