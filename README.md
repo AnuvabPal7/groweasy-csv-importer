@@ -2,6 +2,17 @@
 
 An AI-powered CSV importer that intelligently maps arbitrary CSV formats into GrowEasy CRM fields. Built for the GrowEasy Software Developer assignment.
 
+## Live Deployment
+
+- **App:** [https://groweasy-csv-importer-omega.vercel.app/](https://groweasy-csv-importer-omega.vercel.app/)
+- **Backend API:** [https://groweasy-csv-importer-hjgf.onrender.com](https://groweasy-csv-importer-hjgf.onrender.com)
+
+> **Note:** The backend is hosted on Render's free tier. The first request
+> after a period of inactivity may take up to 60-90 seconds while the
+> service wakes up. Subsequent requests will be fast until it goes idle
+> again. This does not affect the deployed app's availability — it stays
+> live 24/7 regardless of whether the developer's machine is on.
+
 ## Features
 
 - **Drag & drop + file picker** CSV upload (max 5MB)
@@ -10,7 +21,8 @@ An AI-powered CSV importer that intelligently maps arbitrary CSV formats into Gr
 - **AI field mapping** via Groq (Llama 3) — handles Facebook exports, Google Ads, Excel, real estate CRMs, and arbitrary/messy layouts
 - **Batch processing** with retry mechanism for failed AI batches
 - **Enum normalization** — coerces AI-returned status/source text (e.g. "Meridian Tower Ads") into exact CRM enum values instead of failing validation
-- **Contact-info safety net** — cross-checks AI-issued skips against raw row data so a row with a real email/phone isn't wrongly dropped
+- **Contact-info safety net with forced single-row retry** — cross-checks AI-issued skips against raw row data, then re-prompts the model on just that row with an explicit contact-mapping instruction when a real email/phone was missed in the batch pass
+- **False-positive guards** — excludes ID-like columns (lead IDs, GCLIDs) and timestamp-length digit runs from contact detection, so system IDs and dates are never mistaken for phone numbers
 - **Results dashboard** showing imported/skipped counts and records, with per-row skip reasons
 - **Dark mode** toggle
 - **GrowEasy-style UI** matching reference designs
@@ -148,8 +160,13 @@ Test with files in `samples/`:
 The AI follows GrowEasy CRM rules:
 - **crm_status:** `GOOD_LEAD_FOLLOW_UP`, `DID_NOT_CONNECT`, `BAD_LEAD`, `SALE_DONE`
 - **data_source:** `leads_on_demand`, `meridian_tower`, `eden_park`, `varah_swamy`, `sarjapur_plots`
-- Skips records with no email AND no mobile (verified against raw row data, not just the AI's own judgment)
+- Skips records with no email AND no mobile (verified against raw row data, not just the AI's own judgment — including a forced single-row retry before a row is finally marked skipped)
 - Multiple emails/phones → first used, rest in `crm_note`
+
+## Known Limitations
+
+- Rows where the AI's mapping attempt and the forced retry both fail to recover a genuinely present contact value are flagged with a clear reason ("Flagged for manual review") rather than auto-imported with guessed field values — intentional, to avoid silently importing incorrect data.
+- Single-file imports are capped for responsiveness on the free-tier deployment; very large CSVs (thousands of rows) should be split before upload.
 
 ## Tests
 

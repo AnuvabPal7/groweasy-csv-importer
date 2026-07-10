@@ -8,10 +8,13 @@ import { formatDate } from "@/lib/csv";
 import type { CrmRecord, ImportResult } from "@/types/crm";
 import { STATUS_COLORS, STATUS_LABELS } from "@/types/crm";
 
+const PAGE_SIZE = 10;
+
 export default function HomePage() {
   const [darkMode, setDarkMode] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [leads, setLeads] = useState<CrmRecord[]>([]);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
@@ -19,6 +22,9 @@ export default function HomePage() {
 
   const handleImportComplete = (result: ImportResult) => {
     setLeads((prev) => [...result.imported, ...prev]);
+    // Reset how many rows are shown whenever a new import lands, so newly
+    // imported leads (prepended to the top) are always visible right away.
+    setVisibleCount(PAGE_SIZE);
   };
 
   const tableHeaders = [
@@ -44,6 +50,9 @@ export default function HomePage() {
       : "—",
     ACTIONS: "More >",
   }));
+
+  const visibleLeads = leads.slice(0, visibleCount);
+  const hasMore = leads.length > visibleCount;
 
   return (
     <div className="flex min-h-screen">
@@ -122,7 +131,7 @@ export default function HomePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {leads.map((lead, i) => (
+                    {visibleLeads.map((lead, i) => (
                       <tr
                         key={i}
                         className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--background)]/50"
@@ -170,13 +179,14 @@ export default function HomePage() {
                   </tbody>
                 </table>
               </div>
-              {leads.length >= 10 && (
+              {hasMore && (
                 <div className="mt-4 text-center">
                   <button
                     type="button"
+                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
                     className="rounded-lg border border-[var(--border)] px-6 py-2 text-sm font-medium hover:bg-[var(--background)]"
                   >
-                    Load more
+                    Load more ({leads.length - visibleCount} remaining)
                   </button>
                 </div>
               )}
