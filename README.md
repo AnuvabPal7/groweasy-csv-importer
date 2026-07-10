@@ -24,6 +24,7 @@ An AI-powered CSV importer that intelligently maps arbitrary CSV formats into Gr
 - **Contact-info safety net with forced single-row retry** — cross-checks AI-issued skips against raw row data, then re-prompts the model on just that row with an explicit contact-mapping instruction when a real email/phone was missed in the batch pass
 - **False-positive guards** — excludes ID-like columns (lead IDs, GCLIDs) and timestamp-length digit runs from contact detection, so system IDs and dates are never mistaken for phone numbers
 - **Results dashboard** showing imported/skipped counts and records, with per-row skip reasons
+- **Client-side pagination** ("Load more") on the leads table
 - **Dark mode** toggle
 - **GrowEasy-style UI** matching reference designs
 
@@ -150,22 +151,23 @@ docker-compose up --build
 ## Sample CSV Files
 
 Test with files in `samples/`:
-- `groweasy_standard.csv` — Standard GrowEasy format
-- `facebook_leads.csv` — Facebook Lead Ads export format
-- `google_ads.csv` — Google Ads lead format
-- `messy_spreadsheet.csv` — Manually created messy data
+- `groweasy_standard.csv` — Standard GrowEasy format (matches the assignment's own sample data, using exact enum values as a control case)
+- `facebook_leads.csv` — Facebook Lead Ads export format (messy human-readable status/source wording)
+- `google_ads.csv` — Google Ads lead format (messy human-readable status/source wording)
+- `messy_spreadsheet.csv` — Manually created messy data, including placeholder/invalid rows to test skip logic
 
 ## AI Mapping Rules
 
 The AI follows GrowEasy CRM rules:
-- **crm_status:** `GOOD_LEAD_FOLLOW_UP`, `DID_NOT_CONNECT`, `BAD_LEAD`, `SALE_DONE`
-- **data_source:** `leads_on_demand`, `meridian_tower`, `eden_park`, `varah_swamy`, `sarjapur_plots`
+- **crm_status:** `GOOD_LEAD_FOLLOW_UP`, `DID_NOT_CONNECT`, `BAD_LEAD`, `SALE_DONE` — accepts human-readable input (e.g. "Not Dialed", "Good Lead") and normalizes to the exact enum
+- **data_source:** `leads_on_demand`, `meridian_tower`, `eden_park`, `varah_swamy`, `sarjapur_plots` — same normalization applied
 - Skips records with no email AND no mobile (verified against raw row data, not just the AI's own judgment — including a forced single-row retry before a row is finally marked skipped)
-- Multiple emails/phones → first used, rest in `crm_note`
+- Multiple emails/phones → first used, rest appended to `crm_note`
 
 ## Known Limitations
 
 - Rows where the AI's mapping attempt and the forced retry both fail to recover a genuinely present contact value are flagged with a clear reason ("Flagged for manual review") rather than auto-imported with guessed field values — intentional, to avoid silently importing incorrect data.
+- Multiple contact values expressed as explicitly separate columns (e.g. `alt_email`, `alt_phone`) are not folded into `crm_note` as reliably as the same data expressed within a single free-text field — confirmed working for the latter (the more common real-world case), less consistent for the former.
 - Single-file imports are capped for responsiveness on the free-tier deployment; very large CSVs (thousands of rows) should be split before upload.
 
 ## Tests
