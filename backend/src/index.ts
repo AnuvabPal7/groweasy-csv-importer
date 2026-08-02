@@ -1,6 +1,7 @@
 import cors from "cors";
 import dotenv from "dotenv";
 import express from "express";
+import rateLimit from "express-rate-limit";
 import { importRouter } from "./routes/import.js";
 
 dotenv.config();
@@ -21,7 +22,15 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok", service: "groweasy-csv-importer-backend" });
 });
 
-app.use("/api/import", importRouter);
+const importLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 10, // 10 import requests per IP per window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many import requests. Please try again later." },
+});
+
+app.use("/api/import", importLimiter, importRouter);
 
 app.use(
   (

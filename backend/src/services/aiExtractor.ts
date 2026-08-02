@@ -361,21 +361,49 @@ Respond with ONLY the JSON object. No markdown, no commentary, no code fences.`;
   }
 }
 
+// How many batches are allowed to be in-flight to the AI model at once.
+// Sequential (concurrency = 1) is safe but slow on large files. Unbounded
+// parallel risks tripping Groq's per-account rate limits. A small fixed
+// window is the practical middle ground.
+const DEFAULT_CONCURRENCY = 3;
+
 export async function processBatches(
   extractor: AiExtractor,
   headers: string[],
   rows: RawCsvRow[],
   batchSize: number,
-  onProgress?: (processed: number, total: number) => void
+  onProgress?: (processed: number, total: number) => void,
+  concurrency = DEFAULT_CONCURRENCY
 ): Promise<Array<{ rowIndex: number; record: CrmRecord | null; skipReason?: string }>> {
-  const allResults: Array<{ rowIndex: number; record: CrmRecord | null; skipReason?: string }> = [];
-
+  const batches: RawCsvRow[][] = [];
   for (let i = 0; i < rows.length; i += batchSize) {
-    const batch = rows.slice(i, i + batchSize);
-    const batchResults = await extractor.extractBatch(headers, batch);
-    allResults.push(...batchResults);
-    onProgress?.(Math.min(i + batch.length, rows.length), rows.length);
+    batches.push(rows.slice(i, i + batchSize));
   }
 
-  return allResults;
+  const resultsByBatch: Array<Array<{ rowIndex: number; record: CrmRecord | null; skipReason?: string }>> =
+    new Array(batches.length);
+
+  let nextBatchIndex = 0;
+  let processedRows = 0;
+
+  // Bounded worker pool: `concurrency` workers pull the next unclaimed
+  // batch until none remain, instead of firing all batches at once.
+  async function worker(): Promise<void> {
+    while (true) {
+      const currentIndex = nextBatchIndex++;
+      if (currentIndex >= batches.length) return;
+
+      const batch = batches[currentIndex];
+      const batchResults = await extractor.extractBatch(headers, batch);
+      resultsByBatch[currentIndex] = batchResults;
+
+      processedRows += batch.length;
+      onProgress?.(Math.min(processedRows, rows.length), rows.length);
+    }
+  }
+
+  const workerCount = Math.min(concurrency, batches.length) || 1;
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+  return resultsByBatch.flat();
 }
