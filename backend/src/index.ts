@@ -7,6 +7,10 @@ import { importRouter } from "./routes/import.js";
 dotenv.config();
 
 const app = express();
+// Render puts one proxy in front of the app. Without this, every visitor looks like the same IP to the rate limiter.
+app.set("trust proxy", 1);
+// Render puts one proxy in front of the app. Without this, every visitor looks like the same IP to the rate limiter.
+app.set("trust proxy", 1);
 const port = Number(process.env.PORT ?? 4000);
 const corsOrigin = process.env.CORS_ORIGIN ?? "http://localhost:3000";
 

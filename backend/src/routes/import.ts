@@ -30,7 +30,7 @@ importRouter.post("/", upload.single("file"), async (req: Request, res: Response
       res.status(500).json({ error: "GROQ_API_KEY is not configured on the server." });
       return;
     }
-    const model = process.env.GROQ_MODEL ?? "llama-3.1-8b-instant";
+    const model = process.env.GROQ_MODEL ?? "openai/gpt-oss-20b";
     const batchSize = Number(process.env.BATCH_SIZE ?? 10);
     const maxRetries = Number(process.env.MAX_RETRIES ?? 3);
 
